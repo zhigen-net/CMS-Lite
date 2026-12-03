@@ -357,7 +357,7 @@ export async function getAllTags(db: D1Database): Promise<Tag[]> {
 export async function getTopTags(db: D1Database, limit = 30): Promise<(Tag & { count: number })[]> {
   const rows = await db.prepare(`
     SELECT t.*, x.count FROM (
-      SELECT tag_id, COUNT(*) AS count FROM content_tags GROUP BY tag_id ORDER BY count DESC LIMIT ?
+      SELECT tag_id, count FROM tag_content_counts ORDER BY count DESC, tag_id LIMIT ?
     ) x JOIN tags t ON t.id = x.tag_id
     ORDER BY x.count DESC, t.name
   `).bind(limit).all<Tag & { count: number }>()

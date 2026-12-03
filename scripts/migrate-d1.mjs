@@ -16,6 +16,7 @@ const TARGET = args[toIdx + 1]
 const TMP = mkdtempSync(join(tmpdir(), 'cms-migrate-'))
 
 const SKIP = new Set([
+  'tag_content_counts', // 复制 content_tags 时由触发器维护
   '_cf_KV', 'd1_migrations', 'sqlite_sequence',
   'contents_fts', 'contents_fts_config', 'contents_fts_content',
   'contents_fts_data', 'contents_fts_docsize', 'contents_fts_idx',
@@ -111,7 +112,9 @@ async function migrateTable(table) {
       const values = chunk.map(row =>
         `(${Object.values(row).map(escape).join(', ')})`
       ).join(',\n  ')
-      const sql = `INSERT OR REPLACE INTO "${table}" (${cols}) VALUES\n  ${values};`
+      // content_tags 只有主键列，保留已有关系可以避免重复触发计数增加。
+      const conflict = table === 'content_tags' ? 'IGNORE' : 'REPLACE'
+      const sql = `INSERT OR ${conflict} INTO "${table}" (${cols}) VALUES\n  ${values};`
       const f = join(TMP, `ins_${Date.now()}_${i}.sql`)
       writeFileSync(f, sql)
       execute(TARGET, f)
